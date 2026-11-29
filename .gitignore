@@ -1,0 +1,22 @@
+# Game data: copyrighted id Software assets. NEVER commit any of it.
+# Use `make data` to copy it from your own DOOM install.
+/data/
+*.wad
+*.WAD
+*.lmp
+*.LMP
+*.dsg
+*.pcx
+*.mus
+*.mid
+*.deh
+*.1
+*.2
+
+# Build output
+build-*/
+*.o
+*.log
+__pycache__/
+
+.DS_Store
