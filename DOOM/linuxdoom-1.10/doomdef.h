@@ -81,8 +81,10 @@ typedef enum
 //  and unfinished. Default is synchronous.
 // Experimental asynchronous timer based is
 //  handled by SNDINTR. 
-#define SNDSERV  1
-//#define SNDINTR  1
+// SDL port: sound is mixed in-process by the SDL audio callback
+// (sdl/i_sound_sdl.c), which plays the role of the SNDINTR timer.
+//#define SNDSERV  1
+#define SNDINTR  1
 
 
 // This one switches between MIT SHM (no proper mouse)

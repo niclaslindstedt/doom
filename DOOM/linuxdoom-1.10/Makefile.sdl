@@ -1,0 +1,79 @@
+# SDL2 build of linuxdoom-1.10 for macOS and Linux (replaces id's X11 Makefile).
+#   make -f Makefile.sdl            build build-$(OS)/doom
+#   make -f Makefile.sdl clean
+# SDL2_mixer (music) is optional: it is used when pkg-config finds it.
+# id's i_video.c and i_sound.c (X11, OSS) are replaced by sdl/i_video_sdl.c and
+# sdl/i_sound_sdl.c; everything else is id's code.
+
+UNAME := $(shell uname -s)
+ifeq ($(UNAME),Darwin)
+OS := darwin
+else
+OS := linux
+endif
+
+CC      ?= cc
+O       := build-$(OS)
+SDL_CFLAGS := $(shell sdl2-config --cflags)
+SDL_LIBS   := $(shell sdl2-config --libs)
+# Music: macOS uses Apple's built-in MIDI synth (AudioToolbox); Linux uses SDL2_mixer
+# if pkg-config finds it (make MIXER=no to build without, MIXER=yes on macOS to use it).
+ifeq ($(OS),darwin)
+MIXER      ?= no
+else
+MIXER      ?= $(shell pkg-config --exists SDL2_mixer && echo yes)
+endif
+ifeq ($(MIXER),yes)
+SDL_CFLAGS += $(shell pkg-config --cflags SDL2_mixer) -DHAVE_MIXER
+SDL_LIBS   += $(shell pkg-config --libs SDL2_mixer)
+endif
+ZLIB_CFLAGS := $(shell pkg-config --cflags zlib 2>/dev/null)
+ZLIB_LIBS   := $(shell pkg-config --libs zlib 2>/dev/null || echo -lz)
+
+# -std=gnu99: id's code predates C23 (true/false enum, unprototyped function pointers).
+# The -Wno-* only quiet warnings about id's style, not errors.
+CFLAGS  ?= -O2 -g
+CFLAGS  += -std=gnu99 -DNORMALUNIX -fno-strict-aliasing -I. -Isdl $(SDL_CFLAGS) $(ZLIB_CFLAGS) \
+           -Wall -Wno-unused -Wno-parentheses -Wno-dangling-else -Wno-missing-braces \
+           -Wno-pointer-sign -Wno-char-subscripts -Wno-format-truncation -Wno-unknown-warning-option
+ifeq ($(findstring clang,$(shell $(CC) --version 2>/dev/null)),clang)
+CFLAGS  += -Wno-unsequenced -Wno-macro-redefined -Wno-enum-compare -Wno-absolute-value \
+           -Wno-sometimes-uninitialized -Wno-unused-but-set-variable
+else
+CFLAGS  += -Wno-sequence-point -Wno-maybe-uninitialized -Wno-unused-but-set-variable \
+           -Wno-enum-compare -Wno-misleading-indentation -Wno-stringop-overflow \
+           -Wno-format-overflow -Wno-array-bounds
+endif
+LIBS    := $(SDL_LIBS) $(ZLIB_LIBS) -lm
+ifeq ($(OS),darwin)
+LIBS    += -framework AudioToolbox -framework CoreFoundation
+endif
+
+ID_SRCS := doomdef.c doomstat.c dstrings.c i_system.c i_net.c tables.c f_finale.c f_wipe.c \
+           d_main.c d_net.c d_items.c g_game.c m_menu.c m_misc.c m_argv.c m_bbox.c m_fixed.c \
+           m_swap.c m_cheat.c m_random.c am_map.c p_ceilng.c p_doors.c p_enemy.c p_floor.c \
+           p_inter.c p_lights.c p_map.c p_maputl.c p_plats.c p_pspr.c p_setup.c p_sight.c \
+           p_spec.c p_switch.c p_mobj.c p_telept.c p_tick.c p_saveg.c p_user.c r_bsp.c \
+           r_data.c r_draw.c r_main.c r_plane.c r_segs.c r_sky.c r_things.c w_wad.c wi_stuff.c \
+           v_video.c st_lib.c st_stuff.c hu_stuff.c hu_lib.c s_sound.c z_zone.c info.c sounds.c \
+           i_main.c
+SDL_SRCS := sdl/i_video_sdl.c sdl/i_sound_sdl.c sdl/mus2mid.c sdl/music_macos.c sdl/agent.c
+
+OBJS := $(addprefix $(O)/,$(ID_SRCS:.c=.o)) $(addprefix $(O)/,$(SDL_SRCS:.c=.o))
+
+all: $(O)/doom
+
+$(O)/doom: $(OBJS)
+	@echo "  LD $@"
+	@$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBS)
+	@echo "built $@ (music: $(if $(filter yes,$(MIXER)),SDL2_mixer,$(if $(filter darwin,$(OS)),AudioToolbox,none)))"
+
+$(O)/%.o: %.c $(wildcard *.h) $(wildcard sdl/*.h)
+	@mkdir -p $(dir $@)
+	@echo "  CC $<"
+	@$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+	rm -rf $(O)
+
+.PHONY: all clean

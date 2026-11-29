@@ -69,6 +69,7 @@ static const char rcsid[] = "$Id: d_main.c,v 1.8 1997/02/03 22:45:09 b1 Exp $";
 #include "hu_stuff.h"
 #include "wi_stuff.h"
 #include "st_stuff.h"
+#include "sdl/agent.h"	// SDL port: agent tooling hooks
 #include "am_map.h"
 
 #include "p_setup.h"
@@ -206,6 +207,8 @@ void D_Display (void)
     boolean			wipe;
     boolean			redrawsbar;
 
+    Agent_BeginDisplay ();	// SDL port: agent tooling (runs due commands, frame timing)
+
     if (nodrawers)
 	return;                    // for comparative timing / profiling
 		
@@ -300,7 +303,7 @@ void D_Display (void)
     oldgamestate = wipegamestate = gamestate;
     
     // draw pause pic
-    if (paused)
+    if (paused && agent_showpause)	// SDL port: agent_showpause 0 hides it
     {
 	if (automapactive)
 	    y = 4;

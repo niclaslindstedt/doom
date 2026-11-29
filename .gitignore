@@ -10,8 +10,6 @@
 *.mus
 *.mid
 *.deh
-*.1
-*.2
 
 # Build output
 build-*/
