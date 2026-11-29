@@ -1,0 +1,50 @@
+# Compile-only check on Linux and macOS. No game data is used (or ever
+# allowed in this repository), so nothing is run beyond the tool's --help.
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            cc: gcc
+          - os: ubuntu-latest
+            cc: clang
+          - os: ubuntu-24.04-arm
+            cc: gcc
+          - os: macos-latest
+            cc: clang
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.os }} (${{ matrix.cc }})
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang libsdl2-dev libsdl2-mixer-dev zlib1g-dev
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install sdl2 pkg-config
+
+      - name: Build
+        run: make CC=${{ matrix.cc }}
+
+      - name: Check output
+        run: |
+          if [ "$(uname -s)" = Darwin ]; then os=darwin; else os=linux; fi
+          ls -l DOOM/linuxdoom-1.10/build-$os/doom
+          file DOOM/linuxdoom-1.10/build-$os/doom
+
+      - name: Agent tool help
+        run: python3 tools/agentshot.py -h
