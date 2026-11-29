@@ -1119,7 +1119,7 @@ void D_DoomMain (void)
 	// for statistics driver
 	extern  void*	statcopy;                            
 
-	statcopy = (void*)atoi(myargv[p+1]);
+	statcopy = (void*)(intptr_t)atoi(myargv[p+1]); // SDL port: 64-bit
 	printf ("External statistics registered.\n");
     }
     

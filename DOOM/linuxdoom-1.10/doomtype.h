@@ -24,6 +24,8 @@
 #ifndef __DOOMTYPE__
 #define __DOOMTYPE__
 
+#include <stdint.h> // SDL port: intptr_t for 64-bit pointer casts
+
 
 #ifndef __BYTEBOOL__
 #define __BYTEBOOL__

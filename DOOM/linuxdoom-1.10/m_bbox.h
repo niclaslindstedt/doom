@@ -23,7 +23,7 @@
 #ifndef __M_BBOX__
 #define __M_BBOX__
 
-#include <values.h>
+#include "doomtype.h" // SDL port: was <values.h> (not on macOS); MININT/MAXINT
 
 #include "m_fixed.h"
 
