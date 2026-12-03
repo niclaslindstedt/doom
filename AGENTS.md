@@ -22,7 +22,9 @@ doom/
   Makefile           make / make data / make run / make clean  (wraps DOOM/linuxdoom-1.10/Makefile.sdl)
   run.sh             starts the game in data/ (builds first if missing); extra args are passed through
   tools/agentshot.py automation: place player, screenshot, frame stats, mobj dumps (see Agent tooling)
-  .github/workflows/build.yml  CI: compile on Linux (gcc, clang, x86_64 + aarch64) and macOS; no game data
+  tools/smoketest.py headless end-to-end checks of the engine and agentshot (run by CI on Linux)
+  .github/workflows/build.yml  CI: compile on Linux (gcc, clang, x86_64 + aarch64) and macOS; on Linux
+                     also tools/smoketest.py with the shareware doom1.wad (see Game data)
   data/              game data and everything the game writes: local only, git-ignored, NEVER commit
     doomu.wad        the IWAD (The Ultimate Doom here; doom1.wad shareware is there too)
     default.cfg      config written on quit (run.sh / make run pass -config default.cfg)
@@ -65,9 +67,12 @@ On this machine the install is `~/Games/DOOM`:
   E1 only, demos DEMO1–3) → `data/doom1.wad`. Only used if no other IWAD is in `data/`.
 - `doom19/`: the shareware 1.9 installer archives (`DOOMS_19.1/.2`), not needed.
 
-Without it (cloud, CI), the shareware `DOOM1.WAD` is freely redistributable (e.g. inside
-`doom19s.zip` on id mirrors such as `ftp.gwdg.de/pub/misc/ftp.idsoftware.com/idstuff/doom/`).
-Put it in `data/doom1.wad`; never commit it either.
+Without it (cloud, CI), use the freely redistributable shareware `DOOM1.WAD`. On Debian/Ubuntu
+it is a package: `sudo apt install doom-wad-shareware`, then
+`mkdir -p data && cp /usr/share/games/doom/doom1.wad data/` (md5 `f0cefca4...`, the same 1.9 file).
+CI does exactly that on its Linux jobs and runs `tools/smoketest.py` headless (placement, pause,
+weapon, bench, PNG sizes, repeatable fixed-step mobj dumps, a timedemo; output uploaded as an
+artifact). Never commit the WAD.
 
 ## Build and run
 
@@ -278,6 +283,11 @@ Engine/game edits (compile and 64-bit; behavior is unchanged unless noted):
   `m_misc.c` string defaults (chat macros) stored as pointers (`intptr_t defaultvalue`),
   `p_saveg.c` pads to pointer size and casts through `intptr_t` (savegames are not compatible with
   DOS ones; they never were across the struct layouts), `d_net.c` offset casts, `z_zone.c` owner check.
+- Out-of-bounds reads/writes that DOS and 32-bit Linux survived by luck, and that glibc's
+  `_FORTIFY_SOURCE` (Ubuntu's gcc default) or AddressSanitizer abort on:
+  `d_main.c:IdentifyVersion` allocated `doomu.wad`'s path one byte short; `info.c` `sprnames`
+  had no NULL at the end although `r_things.c:R_InitSpriteDefs` counts up to one (now
+  `NUMSPRITES+1` with a NULL; the count is the same).
 - `g_game.c:G_DoLoadLevel`: `memset(mousebuttons/joybuttons, 0, sizeof(pointer))` cleared one
   entry on 32-bit; written as `sizeof(*mousebuttons)` to keep that.
 - **Behavioral:** `g_game.c:G_DoPlayDemo` also accepts version byte 109: the 1.9 WADs' demos
@@ -288,7 +298,10 @@ Engine/game edits (compile and 64-bit; behavior is unchanged unless noted):
   `<stdlib.h>` (`w_wad.c`), `<alloca.h>` unconditional (`r_data.c`), implicit `int` (`am_map.c`),
   `<stdint.h>` in `doomtype.h`. `LINUX` is not defined (it only selected `<values.h>`, `<math.h>`
   for `PI`, and the serial-mouse config entries); `NORMALUNIX` is. Built with `-std=gnu99`
-  (id's `boolean` enum `false/true` and unprototyped action pointers predate C23).
+  (id's `boolean` enum `false/true` and unprototyped action pointers predate C23) and `-fwrapv`
+  (angle and fixed-point math relies on signed overflow wrapping). Under AddressSanitizer/UBSan
+  (`-fno-sanitize=alignment,shift`) E1M1 play and a full timedemo are clean apart from id's
+  intended idioms: visplane `top[-1]`/`top[320]` writes land in the struct's `pad` bytes.
 
 ## Where things are
 

@@ -31,9 +31,11 @@ ZLIB_CFLAGS := $(shell pkg-config --cflags zlib 2>/dev/null)
 ZLIB_LIBS   := $(shell pkg-config --libs zlib 2>/dev/null || echo -lz)
 
 # -std=gnu99: id's code predates C23 (true/false enum, unprototyped function pointers).
+# -fwrapv: id's angle and fixed-point math relies on signed overflow wrapping, as the
+# compilers of the time did.
 # The -Wno-* only quiet warnings about id's style, not errors.
 CFLAGS  ?= -O2 -g
-CFLAGS  += -std=gnu99 -DNORMALUNIX -fno-strict-aliasing -I. -Isdl $(SDL_CFLAGS) $(ZLIB_CFLAGS) \
+CFLAGS  += -std=gnu99 -DNORMALUNIX -fwrapv -fno-strict-aliasing -I. -Isdl $(SDL_CFLAGS) $(ZLIB_CFLAGS) \
            -Wall -Wno-unused -Wno-parentheses -Wno-dangling-else -Wno-missing-braces \
            -Wno-pointer-sign -Wno-char-subscripts -Wno-format-truncation -Wno-unknown-warning-option
 ifeq ($(findstring clang,$(shell $(CC) --version 2>/dev/null)),clang)
