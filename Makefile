@@ -23,12 +23,15 @@ all:
 
 # IWADs are looked up case-insensitively up to two directories below GAMEDIR
 # (e.g. ~/Games/DOOM/doom_dos/DOOM1.WAD) and copied with lowercase names,
-# which is what linuxdoom's d_main.c:IdentifyVersion looks for.
+# which is what linuxdoom's d_main.c:IdentifyVersion looks for. It tells the game
+# version by file name only, so The Ultimate Doom's DOOM.WAD (it has E4M1) becomes doomu.wad.
 data:
 	@mkdir -p data
 	@set -e; found=0; for w in $(IWADS); do \
 		f=$$(find "$(GAMEDIR)" -maxdepth 3 -type f -iname "$$w" 2>/dev/null | head -n 1); \
-		[ -n "$$f" ] || continue; found=1; echo "copy $$f -> data/$$w"; cp -p "$$f" "data/$$w"; done; \
+		[ -n "$$f" ] || continue; found=1; d=$$w; \
+		if [ $$w = doom.wad ] && LC_ALL=C grep -q E4M1 "$$f"; then d=doomu.wad; fi; \
+		echo "copy $$f -> data/$$d"; cp -p "$$f" "data/$$d"; done; \
 	[ $$found = 1 ] || { echo "no IWAD (doom1.wad, doom.wad, doom2.wad, ...) under $(GAMEDIR) (set GAMEDIR=...)"; exit 1; }
 
 run: all

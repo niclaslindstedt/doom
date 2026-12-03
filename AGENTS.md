@@ -24,7 +24,7 @@ doom/
   tools/agentshot.py automation: place player, screenshot, frame stats, mobj dumps (see Agent tooling)
   .github/workflows/build.yml  CI: compile on Linux (gcc, clang, x86_64 + aarch64) and macOS; no game data
   data/              game data and everything the game writes: local only, git-ignored, NEVER commit
-    doom1.wad        the IWAD (shareware 1.9 here; doom.wad, doomu.wad, doom2.wad ... also work)
+    doomu.wad        the IWAD (The Ultimate Doom here; doom1.wad shareware is there too)
     default.cfg      config written on quit (run.sh / make run pass -config default.cfg)
     doomsav0-5.dsg   savegames; DOOM00.pcx ... screenshots (F1 key in devparm mode / -devparm)
     agent/           scratch cfgs written by tools/agentshot.py
@@ -54,10 +54,16 @@ make data GAMEDIR=/path/to/DOOM
 This copies every IWAD it finds (case-insensitively, up to two directories deep: `doom1.wad`,
 `doom.wad`, `doomu.wad`, `doom2.wad`, `tnt.wad`, `plutonia.wad`, `doom2f.wad`) into `data/` with
 lowercase names, which is what `d_main.c:IdentifyVersion` looks for (the first one in that
-function's order wins). On this machine the install is `~/Games/DOOM`: `doom_dos/` is the DOS
-**shareware 1.9** install (`DOOM1.WAD`, md5 `f0cefca49926d00903cf57551d901abe`, episode 1 only,
-maps E1M1–E1M9, demos DEMO1–3), and `doom19/` holds the shareware 1.9 installer archives
-(`DOOMS_19.1/.2`), which are not needed.
+function's order wins). linuxdoom tells the game version **by file name only**, so a `DOOM.WAD`
+that contains `E4M1` (The Ultimate Doom) is copied as `doomu.wad` (retail: four episodes);
+as `doom.wad` it would run as registered and hide episode 4.
+
+On this machine the install is `~/Games/DOOM`:
+- `DOOM.WAD`: **The Ultimate Doom 1.9** (md5 `c4fe9fd920207691a9f493668e0a2083`, 12408292 bytes;
+  E1–E4, demos DEMO1–4, all version 109, UV) → `data/doomu.wad`. This is what the game uses.
+- `doom_dos/DOOM1.WAD`: the DOS **shareware 1.9** install (md5 `f0cefca49926d00903cf57551d901abe`,
+  E1 only, demos DEMO1–3) → `data/doom1.wad`. Only used if no other IWAD is in `data/`.
+- `doom19/`: the shareware 1.9 installer archives (`DOOMS_19.1/.2`), not needed.
 
 Without it (cloud, CI), the shareware `DOOM1.WAD` is freely redistributable (e.g. inside
 `doom19s.zip` on id mirrors such as `ftp.gwdg.de/pub/misc/ftp.idsoftware.com/idstuff/doom/`).
@@ -276,8 +282,8 @@ Engine/game edits (compile and 64-bit; behavior is unchanged unless noted):
   entry on 32-bit; written as `sizeof(*mousebuttons)` to keep that.
 - **Behavioral:** `g_game.c:G_DoPlayDemo` also accepts version byte 109: the 1.9 WADs' demos
   (shareware DEMO1–3 are version 109, skill 2). linuxdoom (version 110) refused them; DOS 1.9
-  played them. They play without desync (in DEMO1 the player clears E1M5 down to 59 of
-  91 kills by tic 4900).
+  played them. They play without desync (shareware DEMO1 clears E1M5 down to 59 of 91 kills
+  by tic 4900; Ultimate DEMO1–4 each run to the player's death on UV, where they were recorded to end).
 - Compiler fixes: `<values.h>` → `doomtype.h`'s own MININT/MAXINT (`m_bbox.h`), `<malloc.h>` →
   `<stdlib.h>` (`w_wad.c`), `<alloca.h>` unconditional (`r_data.c`), implicit `int` (`am_map.c`),
   `<stdint.h>` in `doomtype.h`. `LINUX` is not defined (it only selected `<values.h>`, `<math.h>`
